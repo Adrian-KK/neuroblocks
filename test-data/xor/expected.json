@@ -1,0 +1,699 @@
+{
+  "dataset": "xor",
+  "inputDim": 2,
+  "numClasses": 2,
+  "architecture": [
+    {
+      "type": "linear",
+      "out": 8,
+      "bias": true
+    },
+    {
+      "type": "relu"
+    },
+    {
+      "type": "linear",
+      "out": 2,
+      "bias": true
+    }
+  ],
+  "training": {
+    "epochs": 60,
+    "optimizer": "adam",
+    "lr": 0.05,
+    "batchSize": 32,
+    "loss": "ce",
+    "seed": 1
+  },
+  "expectedValAccMin": 0.9,
+  "expectedValAccMax": 1,
+  "shapeCases": [
+    {
+      "name": "valid chain",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "missing input",
+      "blocks": [
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "input block is required"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "no activation",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [],
+      "expectWarningSubstrings": [
+        "no activation function",
+        "consecutive linear blocks"
+      ]
+    },
+    {
+      "name": "output classes mismatch",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 3
+        }
+      ],
+      "expectErrorSubstrings": [
+        "output classes must match the dataset"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "final layer width mismatch",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "act",
+          "type": "sigmoid"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "Final layer outputs 8 features"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "missing output",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        }
+      ],
+      "expectErrorSubstrings": [
+        "output block is required"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "missing linear",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "linear layer is required"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "dropout above 0.5",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "dropout",
+          "type": "dropout",
+          "rate": 0.55
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [],
+      "expectWarningSubstrings": [
+        "dropout rate is above 0.5"
+      ]
+    },
+    {
+      "name": "duplicate block id",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "hidden",
+          "type": "linear",
+          "out": 8,
+          "bias": true
+        },
+        {
+          "id": "hidden",
+          "type": "relu"
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "Duplicate block ID"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "input not first",
+      "blocks": [
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "Input must be first"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "input width mismatch",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 3
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "must match the dataset input dimension"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "multidimensional input",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": [
+            2,
+            2
+          ]
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "flattening"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "invalid input dimension",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 0
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "must be a positive integer"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "invalid linear bias",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": "yes"
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "bias must be boolean"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "linear out of range",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2.5,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "integer from 1 to 512"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "dropout rate out of range",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "dropout",
+          "type": "dropout",
+          "rate": 1.5
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "in [0, 1)"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "output not last",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        }
+      ],
+      "expectErrorSubstrings": [
+        "Output must be last"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "invalid output task",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "ce",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "classification or regression"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "unknown block type",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "conv",
+          "type": "conv"
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "Unknown block type"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "non-object block",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        null,
+        {
+          "id": "readout",
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "must be an object"
+      ],
+      "expectWarningSubstrings": []
+    },
+    {
+      "name": "missing block id",
+      "blocks": [
+        {
+          "id": "features",
+          "type": "input",
+          "inputDim": 2
+        },
+        {
+          "type": "linear",
+          "out": 2,
+          "bias": true
+        },
+        {
+          "id": "relu",
+          "type": "relu"
+        },
+        {
+          "id": "predictions",
+          "type": "output",
+          "task": "classification",
+          "numClasses": 2
+        }
+      ],
+      "expectErrorSubstrings": [
+        "nonempty string ID"
+      ],
+      "expectWarningSubstrings": []
+    }
+  ]
+}

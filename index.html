@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NeuroBlocks — build a neural network from blocks and train it for real in your browser. Watch the loss fall, see the decision boundary, and get a plain-language diagnosis when it fails." />
+  <title>NeuroBlocks — neural networks like building blocks</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <!-- ======================= PLAYGROUND VIEW ======================= -->
+  <div id="view-playground" class="view">
+    <header class="topbar">
+      <a class="brand" href="#/playground">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">NeuroBlocks</span>
+          <span class="brand-tag" data-i18n="brand.tag">neural networks like building blocks</span>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Pages">
+        <a href="#/playground" class="nav-link active" data-i18n="nav.playground">Playground</a>
+        <a href="#/tour" class="nav-link" data-i18n="nav.tour">Walkthrough</a>
+        <button type="button" id="lang-toggle" class="nav-link lang-toggle" data-i18n="lang.toggle" data-i18n-aria="lang.toggleAria" aria-label="Switch to Chinese">中文</button>
+      </nav>
+    </header>
+
+    <section class="dataset-bar">
+      <span class="dataset-label" data-i18n="dataset.label">Dataset</span>
+      <span class="help help-inline" data-help="dataset">
+        <button type="button" class="help-btn" aria-expanded="false">!</button>
+        <span class="help-tip" role="tooltip" hidden></span>
+      </span>
+      <div id="dataset-switcher" class="seg-control" role="tablist" aria-label="Dataset"></div>
+      <span id="dataset-meta" class="dataset-meta" aria-live="polite"></span>
+    </section>
+
+    <main class="layout">
+      <!-- LEFT: palette, presets, learn, A/B -->
+      <aside class="col col-left">
+        <section class="panel">
+          <span class="help" data-help="blocks">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <div class="blocks-head">
+            <h2 class="panel-title" data-i18n="panel.blocks.title">Blocks</h2>
+            <button type="button" id="wizard-btn" class="btn btn-accent" aria-expanded="false" aria-controls="wizard-card" data-i18n="wizard.open">Step-by-step</button>
+          </div>
+          <p class="panel-hint" data-i18n="panel.blocks.hint">Click a block to add it, then drag it or use a connector to place it. Drag straight from here to drop at a position.</p>
+          <div id="palette-list" class="palette"></div>
+        </section>
+
+        <section class="panel">
+          <span class="help" data-help="presets">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.presets.title">Presets</h2>
+          <div id="preset-list" class="preset-list"></div>
+        </section>
+
+        <section class="panel">
+          <span class="help" data-help="learn">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.learn.title">Learn</h2>
+          <button id="guide-btn" class="btn btn-accent btn-block" data-i18n="btn.guide">Guide me</button>
+          <button id="ab-toggle" class="btn btn-ghost btn-block" aria-expanded="false" aria-controls="ab-panel" data-i18n="btn.compare">Compare two networks</button>
+        </section>
+
+        <section class="panel" id="ab-panel" hidden>
+          <span class="help" data-help="ab">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.ab.title">A/B comparison</h2>
+          <p class="panel-hint" data-i18n="panel.ab.hint">Same dataset and seed, two networks, one chart.</p>
+          <div class="ab-presets" role="group" aria-label="Comparison preset">
+            <button class="btn btn-ghost ab-preset" data-ab="shallow-vs-deep" aria-pressed="false" data-i18n="ab.shallowDeep">Shallow vs deep</button>
+            <button class="btn btn-ghost ab-preset" data-ab="relu-vs-none" aria-pressed="false" data-i18n="ab.reluNone">ReLU vs none</button>
+          </div>
+          <button id="ab-run" class="btn btn-accent btn-block" data-i18n="btn.runAb">Run comparison</button>
+          <div id="ab-status" class="ab-status" role="status"></div>
+        </section>
+      </aside>
+
+      <!-- CENTER: canvas, validation, training, decision -->
+      <section class="col col-center">
+        <section id="wizard-card" class="panel wizard-card" aria-labelledby="wizard-title" hidden>
+          <div aria-live="polite">
+            <p id="wizard-step" class="wizard-step"></p>
+            <h2 id="wizard-title" class="panel-title"></h2>
+            <p id="wizard-description"></p>
+            <p id="wizard-nudge" class="wizard-nudge"></p>
+          </div>
+          <div id="wizard-repair"></div>
+          <div id="wizard-coach" class="validation-msgs"></div>
+          <div class="wizard-actions">
+            <button type="button" id="wizard-prev" class="btn" data-i18n="wizard.prev">Previous</button>
+            <button type="button" id="wizard-next" class="btn" data-i18n="wizard.next">Next</button>
+            <button type="button" id="wizard-skip" class="btn" data-i18n="wizard.skip" hidden>Skip this step</button>
+            <button type="button" id="wizard-exit" class="btn" data-i18n="wizard.exit">Exit wizard</button>
+          </div>
+        </section>
+        <section class="panel">
+          <span class="help" data-help="network">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="panel.network.title">Network</h2>
+            <div class="network-tools">
+              <div id="shape-readout" class="shape-readout" aria-label="Layer shapes">—</div>
+              <button type="button" id="clear-all-btn" class="btn btn-clear" data-i18n="clear.label" disabled>Clear</button>
+            </div>
+          </div>
+          <div id="canvas-scroll" class="canvas-scroll">
+            <div id="block-canvas" class="block-canvas" role="list" aria-label="Network blocks">
+              <p class="empty-hint" id="canvas-empty" data-i18n="canvas.empty">Add blocks from the palette to build your network.</p>
+            </div>
+          </div>
+          <div id="validation-msgs" class="validation-msgs" aria-live="polite"></div>
+          <div class="train-row">
+            <button id="train-btn" class="btn btn-train" data-i18n="btn.train" disabled>Train</button>
+            <span id="train-reason" class="train-reason" role="status"></span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <span class="help" data-help="training">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="panel.training.title">Training</h2>
+            <div class="train-meta">
+              <span id="epoch-display" class="meta-chip">Epoch —</span>
+              <span id="time-display" class="meta-chip">0.0s</span>
+            </div>
+          </div>
+          <div class="charts">
+            <figure class="chart-box">
+              <figcaption class="chart-label" data-i18n="chart.loss">Loss</figcaption>
+              <canvas id="loss-chart" role="img" aria-label="Loss chart. No completed epochs." class="chart"></canvas>
+            </figure>
+            <figure class="chart-box">
+              <figcaption class="chart-label" data-i18n="chart.acc">Accuracy</figcaption>
+              <canvas id="acc-chart" role="img" aria-label="Accuracy chart. No completed epochs." class="chart"></canvas>
+            </figure>
+          </div>
+          <details class="data-table">
+            <summary data-i18n="table.metricTable">Metric table</summary>
+            <div class="table-scroll">
+              <table aria-label="Training metrics by epoch">
+                <thead>
+                  <tr>
+                    <th scope="col" data-i18n="th.epoch">Epoch</th>
+                    <th scope="col" data-i18n="th.trainLoss">Train loss</th>
+                    <th scope="col" data-i18n="th.valLoss">Val loss</th>
+                    <th scope="col" data-i18n="th.trainAcc">Train acc</th>
+                    <th scope="col" data-i18n="th.valAcc">Val acc</th>
+                  </tr>
+                </thead>
+                <tbody id="training-data"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" id="decision-section">
+          <span class="help" data-help="decision">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="panel.decision.title">Decision boundary</h2>
+          </div>
+          <p id="decision-note" class="panel-hint" data-i18n="decision.train">Train a model to see its decision boundary.</p>
+          <canvas id="decision-canvas" role="img" aria-label="Decision boundary" class="decision-canvas"></canvas>
+          <div class="legend" id="decision-legend" aria-hidden="true"></div>
+        </section>
+
+        <section class="panel" id="results-explainer-panel" aria-labelledby="results-explainer-title" hidden>
+          <h2 class="panel-title" id="results-explainer-title"></h2>
+          <div class="results-explainer-copy">
+            <p id="results-explainer-metrics"></p>
+            <p id="results-explainer-latest"></p>
+            <p id="results-explainer-conclusion"></p>
+          </div>
+          <div class="results-explainer-copy">
+            <p id="results-explainer-boundary"></p>
+            <p class="results-explainer-classes" id="results-explainer-classes" hidden></p>
+            <p id="results-explainer-reading" hidden></p>
+          </div>
+        </section>
+
+        <section class="panel" id="ab-result-panel" hidden>
+          <span class="help" data-help="abResult">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <div class="panel-head">
+            <h2 class="panel-title" data-i18n="panel.abResult.title">A/B result</h2>
+            <span id="ab-final" class="panel-hint"></span>
+          </div>
+          <figure class="chart-box">
+            <figcaption class="chart-label" data-i18n="chart.abLoss">Loss — both networks</figcaption>
+            <canvas id="ab-chart" role="img" aria-label="A/B training loss. No completed epochs." class="chart"></canvas>
+          </figure>
+          <div id="ab-table" class="result-table"></div>
+        </section>
+      </section>
+
+      <!-- RIGHT: properties, controls, diagnoser -->
+      <aside class="col col-right">
+        <section class="panel">
+          <span class="help" data-help="props">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.props.title">Properties</h2>
+          <div id="props-content" class="props-content"></div>
+          <p id="props-empty" class="panel-hint" data-i18n="props.empty">Select a block to edit its parameters.</p>
+          <button id="delete-block-btn" class="btn btn-danger btn-block" data-i18n="btn.delete" disabled>Delete block (Del)</button>
+        </section>
+
+        <section class="panel">
+          <span class="help" data-help="controls">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.controls.title">Training controls</h2>
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label" data-i18n="field.optimizer">Optimizer</span>
+              <select id="optimizer-select" class="input">
+                <option value="adam" data-i18n="opt.adam">Adam</option>
+                <option value="sgd" data-i18n="opt.sgd">SGD</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="field.lr">Learning rate</span>
+              <input id="lr-input" class="input" type="number" step="any" min="0" max="10" value="0.1" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="field.epochs">Epochs</span>
+              <input id="epochs-input" class="input" type="number" step="1" min="1" value="60" />
+            </label>
+            <label class="field">
+              <span class="field-label" data-i18n="field.batch">Batch size</span>
+              <input id="batch-input" class="input" type="number" step="1" min="1" value="16" />
+            </label>
+          </div>
+          <div id="wizard-rec-train" class="wizard-rec-train"></div>
+          <div id="training-coach" class="validation-msgs training-coach"></div>
+          <div class="btn-row">
+            <button id="start-btn" class="btn btn-train" data-i18n="btn.start">Start</button>
+            <button id="pause-btn" class="btn btn-ghost" data-i18n="btn.pause" disabled>Pause</button>
+            <button id="stop-btn" class="btn btn-danger" data-i18n="btn.stop" disabled>Stop</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <span class="help" data-help="diag">
+            <button type="button" class="help-btn" aria-expanded="false">!</button>
+            <span class="help-tip" role="tooltip" hidden></span>
+          </span>
+          <h2 class="panel-title" data-i18n="panel.diag.title">Why did it fail?</h2>
+          <p class="panel-hint" data-i18n="panel.diag.hint">Train once, then diagnose what went wrong and apply a fix.</p>
+          <button id="diagnose-btn" class="btn btn-ghost btn-block" data-i18n="btn.diagnose">Diagnose</button>
+          <div id="diagnose-results" class="diagnose-results"></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Tutorial banner -->
+    <div id="tutorial-banner" class="tutorial-banner" role="region" aria-label="Guided tutorial" hidden>
+      <div class="tutorial-body">
+        <span class="tutorial-step" id="tutorial-step">Step 1 / 6</span>
+        <p class="tutorial-text" id="tutorial-text"></p>
+      </div>
+      <div class="tutorial-actions">
+        <button id="tutorial-next" class="btn btn-accent" data-i18n="btn.next">Next</button>
+        <button id="tutorial-exit" class="btn btn-ghost" data-i18n="btn.exit">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= WALKTHROUGH VIEW ======================= -->
+  <div id="view-tour" class="view view-tour" hidden>
+    <header class="topbar">
+      <a class="brand" href="#/playground">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">NeuroBlocks</span>
+          <span class="brand-tag" data-i18n="brand.tag">neural networks like building blocks</span>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="Pages">
+        <a href="#/playground" class="nav-link" data-i18n="nav.playground">Playground</a>
+        <a href="#/tour" class="nav-link active" data-i18n="nav.tour">Walkthrough</a>
+        <button type="button" id="lang-toggle-tour" class="nav-link lang-toggle" data-i18n="lang.toggle" data-i18n-aria="lang.toggleAria" aria-label="Switch to Chinese">中文</button>
+      </nav>
+    </header>
+
+    <main class="tour">
+      <!-- Chinese walkthrough -->
+      <article class="tour-doc" id="tour-zh" lang="zh">
+        <header class="tour-masthead">
+          <p class="tour-eyebrow">产品讲解</p>
+          <h1>像搭积木一样，真实地训练一个神经网络</h1>
+          <p class="tour-lead">NeuroBlocks 是一个纯静态网页：打开它、拖几块积木、点一下训练，就能在浏览器里真实地训练一个神经网络，亲眼看着 loss 下降、看着它学会 XOR、学会画一条弯曲的分类边界。无需账号、无需后端、无需 API Key。</p>
+          <a href="#/playground" class="btn btn-accent">去 Playground 试一试</a>
+        </header>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">1</p>
+          <div class="tour-copy">
+            <h2>它解决什么问题</h2>
+            <p>把搭神经网络做成拖积木，是个很直观的想法。但同类工具真要跑起来，往往需要账号、后端和远程 GPU，第一次打开网页的访客常常什么都做不了。</p>
+            <p>更难受的是：训练像一个黑盒。loss 曲线看得见，可一旦模型学坏了，却没有任何解释——是学习率错了？少了非线性？还是过拟合了？新手只能干瞪眼。本项目把整个过程摊开给你看：拖积木搭网络、在浏览器里真实训练、出问题时给一条具体的诊断。</p>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">2</p>
+          <div class="tour-copy">
+            <h2>怎么用这个 Demo</h2>
+            <ol class="tour-steps">
+              <li><b>选数据集</b>：顶部在 XOR、Two Moons、Tabular 之间切换；切换后输入维度与输出类别数的要求会自动更新。</li>
+              <li><b>搭网络</b>：从左侧积木库把 Input、Linear、ReLU、Dropout、Output 放进画布，连成一条链；积木之间实时显示形状，例如 <code>2 → 8 → 8 → 2</code>。</li>
+              <li><b>点训练</b>：选优化器、学习率、epoch，点 Start，看 loss 和准确率曲线实时下降，旁边显示当前 epoch 和耗时。</li>
+              <li><b>看决策边界</b>：对二维数据集，模型的预测被画成两块平涂的背景色，训练点落在上面——这是「到底学没学会」最直接的证据。</li>
+              <li><b>不会搭？点 Guide me</b>：分步向导带你一块一块搭出第一个网络，最后自动在 XOR 上跑一次训练。</li>
+              <li><b>练坏了？点 Diagnose</b>：诊断器告诉你为什么失败，并给一个真正会动手的「一键修复」。</li>
+            </ol>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">3</p>
+          <div class="tour-copy">
+            <h2>七个设计取舍</h2>
+            <table class="tour-table">
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">要解决的问题</th><th scope="col">这个项目的做法</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>上手门槛高：要账号、后端、远程 GPU 才能用</td><td>零后端、零登录、零 Key，打开即玩</td></tr>
+                <tr><td>2</td><td>训练是黑盒，学坏了没有解释</td><td>「为什么失败」诊断器，配一键修复</td></tr>
+                <tr><td>3</td><td>有操作界面但没有手把手教学</td><td>向导模式，一步步讲清每块积木</td></tr>
+                <tr><td>4</td><td>一次只能训一个网络，无法对比架构</td><td>并排的 A/B 架构对比</td></tr>
+                <tr><td>5</td><td>大数据集要下载，第一次等很久</td><td>内置 3 个秒开小数据集，全部本地生成</td></tr>
+                <tr><td>6</td><td>能力铺得太散，什么都想做</td><td>聚焦 MLP 分类一个核心场景，做深不做宽</td></tr>
+                <tr><td>7</td><td>依赖远程 GPU 与长连接，断网就不可用</td><td>全部在浏览器内真实训练，离线也能跑</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">4</p>
+          <div class="tour-copy">
+            <h2>本次新增的三个功能</h2>
+            <div class="tour-ideas">
+              <div class="idea">
+                <h3>向导教程 · Guide me</h3>
+                <p>一步步带你搭出第一个网络，每一步高亮要添加的积木，用一句话解释它。比如「ReLU 让网络能学弯曲的边界——没有它，再多层也只是一条直线」。走完自动用 XOR 跑一次训练，让你亲眼看 loss 下降。</p>
+              </div>
+              <div class="idea">
+                <h3>失败诊断器 · Why did it fail</h3>
+                <p>训练后按规则判断：loss 不动 → 学习率太低或缺非线性；loss 震荡或变 NaN → 学习率太高；训练高、验证低 → 过拟合；loss 卡在 0.69 → 只会猜多数类。每条都带一个真正会执行的一键修复。</p>
+              </div>
+              <div class="idea">
+                <h3>架构对比 · A/B comparison</h3>
+                <p>同一数据集、同一随机种子，两个网络并排训练，两条曲线画在同一张图上，再附一张最终准确率对比表。预设「浅 vs 深」「有 ReLU vs 无 ReLU」，让你直接回答「多加一层到底有没有用」。</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">5</p>
+          <div class="tour-copy">
+            <h2>真实与模拟的边界</h2>
+            <p><b>全部训练都是真实的。</b>MLP 的前向传播、反向传播、SGD / Adam 优化、交叉熵与 MSE 损失，都是用原生 JavaScript 手写的，在真实数据上训练，画出真实的 loss 与准确率曲线。没有任何假动画——曲线上每一个点都来自一次真实的梯度更新。</p>
+            <p>同样真实的还有：按拓扑序推导每层输出形状、诊断规则、以及内置数据集的确定性生成。为了稳健，整个项目<b>零第三方依赖</b>：不用深度学习库、不用图表库、不用 CDN，断网也能打开。</p>
+            <p>唯一被「收窄」的只是范围本身：聚焦 MLP 分类这一个核心场景，而不去做卷积、注意力、LSTM 这些大而散的能力——这是有意的取舍，不是偷工减料。页面上任何占位数据都会被明确标注。</p>
+          </div>
+        </section>
+
+        <footer class="tour-footer">
+          <p>本项目为个人独立开发，全部代码手写。</p>
+          <a href="#/playground" class="btn btn-accent">回到 Playground</a>
+        </footer>
+      </article>
+
+      <!-- English walkthrough -->
+      <article class="tour-doc" id="tour-en" lang="en" hidden>
+        <header class="tour-masthead">
+          <p class="tour-eyebrow">Product walkthrough</p>
+          <h1>Train a real neural network, like snapping blocks together</h1>
+          <p class="tour-lead">NeuroBlocks is a plain static web page: open it, drag a few blocks, click Train, and a real neural network trains right there in your browser. Watch the loss fall, watch it learn XOR, watch it draw a curved decision boundary. No account, no backend, no API key.</p>
+          <a href="#/playground" class="btn btn-accent">Try the Playground</a>
+        </header>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">1</p>
+          <div class="tour-copy">
+            <h2>What problem it solves</h2>
+            <p>Building a neural network by dragging blocks is an intuitive idea. But to actually run, similar tools often need an account, a backend, and a remote GPU — so a first-time visitor usually cannot do anything at all.</p>
+            <p>Worse, training feels like a black box. You can see the loss curve, but once the model goes wrong there is no explanation — was the learning rate off? Is a non-linearity missing? Is it overfitting? A beginner is left staring. This project lays the whole process out in the open: drag blocks to build a network, train it for real in the browser, and get a specific diagnosis when something breaks.</p>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">2</p>
+          <div class="tour-copy">
+            <h2>How to use this demo</h2>
+            <ol class="tour-steps">
+              <li><b>Pick a dataset</b>: switch between XOR, Two Moons, and Tabular at the top; the required input dimension and number of classes update automatically.</li>
+              <li><b>Build a network</b>: drag Input, Linear, ReLU, Dropout, and Output from the palette on the left onto the canvas and chain them together; the shape between blocks updates live, e.g. <code>2 → 8 → 8 → 2</code>.</li>
+              <li><b>Train it</b>: choose an optimizer, learning rate, and epochs, click Start, and watch the loss and accuracy curves move in real time, with the current epoch and elapsed time beside them.</li>
+              <li><b>Read the decision boundary</b>: for 2D datasets, the model's prediction is painted as two flat background regions with the training points on top — the most direct evidence of whether it has actually learned.</li>
+              <li><b>Not sure how to build one? Click Guide me</b>: a step-by-step wizard builds your first network block by block, then trains it once on XOR for you.</li>
+              <li><b>Trained it badly? Click Diagnose</b>: the diagnoser tells you why it failed and offers a one-click fix that really changes the network.</li>
+            </ol>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">3</p>
+          <div class="tour-copy">
+            <h2>Seven design trade-offs</h2>
+            <table class="tour-table">
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">The problem to solve</th><th scope="col">What this project does</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1</td><td>High barrier: you need an account, a backend, and a remote GPU</td><td>Zero backend, zero login, zero key — open and play</td></tr>
+                <tr><td>2</td><td>Training is a black box with no explanation when it breaks</td><td>A "why did it fail" diagnoser, with one-click fixes</td></tr>
+                <tr><td>3</td><td>There is an interface but no hands-on teaching</td><td>A guided mode that explains every block, step by step</td></tr>
+                <tr><td>4</td><td>Only one network at a time; you cannot compare architectures</td><td>Side-by-side A/B architecture comparison</td></tr>
+                <tr><td>5</td><td>Large datasets must be downloaded; the first wait is long</td><td>Three instant built-in datasets, all generated locally</td></tr>
+                <tr><td>6</td><td>Capabilities spread too thin, trying to do everything</td><td>Focus on one core case — MLP classification — deep, not wide</td></tr>
+                <tr><td>7</td><td>Relies on a remote GPU and live connection; useless offline</td><td>All training runs for real inside the browser, offline too</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">4</p>
+          <div class="tour-copy">
+            <h2>Three features added this round</h2>
+            <div class="tour-ideas">
+              <div class="idea">
+                <h3>Guided tutorial · Guide me</h3>
+                <p>Builds your first network step by step, highlighting the block to add at each step and explaining it in one sentence — for example, "ReLU lets the network learn curved boundaries; without it, any number of layers is still just a straight line." At the end it trains once on XOR so you can watch the loss fall with your own eyes.</p>
+              </div>
+              <div class="idea">
+                <h3>Failure diagnoser · Why did it fail</h3>
+                <p>After training it reasons by rules: loss not moving → learning rate too low or non-linearity missing; loss oscillating or going NaN → learning rate too high; high train, low validation → overfitting; loss stuck at 0.69 → only guessing the majority class. Each finding comes with a fix that really runs.</p>
+              </div>
+              <div class="idea">
+                <h3>Architecture comparison · A/B comparison</h3>
+                <p>Same dataset, same random seed, two networks trained side by side, both curves on one chart, plus a final-accuracy table. Presets "shallow vs deep" and "with ReLU vs without" let you answer directly: does adding another layer actually help?</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="rule" />
+
+        <section class="tour-section">
+          <p class="tour-num">5</p>
+          <div class="tour-copy">
+            <h2>Where real ends and simulation begins</h2>
+            <p><b>All of the training is real.</b> The MLP's forward pass, backpropagation, SGD / Adam optimization, and cross-entropy and MSE losses are all hand-written in plain JavaScript, trained on real data, and drawn as real loss and accuracy curves. There are no fake animations — every point on the curve comes from a real gradient update.</p>
+            <p>Also real: inferring each layer's output shape in topological order, the diagnosis rules, and the deterministic generation of the built-in datasets. For robustness the whole project has <b>zero third-party dependencies</b>: no deep-learning library, no chart library, no CDN — it opens even offline.</p>
+            <p>The only thing deliberately "narrowed" is the scope itself: focusing on the single core case of MLP classification rather than sprawling into convolution, attention, or LSTMs — an intentional trade-off, not a shortcut. Any placeholder data on the page is clearly labelled.</p>
+          </div>
+        </section>
+
+        <footer class="tour-footer">
+          <p>An independent solo project; all code hand-written.</p>
+          <a href="#/playground" class="btn btn-accent">Back to the Playground</a>
+        </footer>
+      </article>
+    </main>
+  </div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeuroBlocks verification</title>
+  <style>
+    body {
+      background: #f7f4ec;
+      color: #1d2440;
+      font: 1rem/1.5 system-ui, sans-serif;
+      padding: 1rem;
+    }
+    main {
+      max-width: 54rem;
+      margin: 1.5rem auto;
+      padding: clamp(1rem, 4vw, 2rem);
+      border: 2px solid;
+      box-shadow: 4px 4px #1d2440;
+      background: #fffdf7;
+    }
+    h1 { margin: 0; font-family: Georgia, serif; }
+    #summary { min-height: 1.5em; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li {
+      display: grid;
+      grid-template-columns: 3.4rem minmax(0, 1fr);
+      gap: .5rem;
+      padding: .35rem 0;
+      border-top: 1px solid #d8d2c2;
+      overflow-wrap: anywhere;
+    }
+    strong { font-family: ui-monospace, monospace; color: #15803d; }
+    .failed strong, .failed { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>NeuroBlocks verification</h1>
+    <p id="summary" role="status">Running checks…</p>
+    <ul id="results" aria-label="Verification results"></ul>
+  </main>
+  <script type="module">
+    const summary = document.querySelector('#summary');
+    const results = document.querySelector('#results');
+
+    try {
+      if (location.protocol === 'file:') throw new Error('Open this page through a local HTTP server.');
+      const { verify } = await import('../scripts/verify.mjs');
+      const totals = await verify({
+        async readFixture(path) {
+          const response = await fetch(new URL(path, document.baseURI));
+          if (!response.ok) throw new Error(`Could not read ${path} (HTTP ${response.status}).`);
+          return response.json();
+        },
+        report({ name, passed, detail }) {
+          const row = document.createElement('li');
+          const status = document.createElement('strong');
+          const description = document.createElement('span');
+          row.classList.toggle('failed', !passed);
+          status.textContent = passed ? 'PASS' : 'FAIL';
+          description.textContent = detail ? `${name} — ${detail}` : name;
+          row.append(status, description);
+          results.append(row);
+        },
+      });
+      summary.textContent = `${totals.passed} passed / ${totals.failed} failed`;
+      summary.classList.toggle('failed', totals.failed > 0);
+    } catch (error) {
+      summary.textContent = `Verification could not finish. ${error.message}`;
+      summary.classList.add('failed');
+    }
+  </script>
+</body>
+</html>
